@@ -1,0 +1,86 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TagPill from '../../components/TagPill.astro';
+import BackLinks from '../../components/BackLinks.astro';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes');
+  return notes.map(entry => ({
+    params: { slug: entry.slug },
+    props:  { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await entry.render();
+
+const allNotes   = await getCollection('notes');
+const allJournal = await getCollection('journal');
+
+// Notes that link to this note
+const noteBacklinks = allNotes
+  .filter(n => n.slug !== entry.slug && n.data.links.includes(entry.slug))
+  .map(n => ({ slug: n.slug, title: n.data.title, collection: 'notes' as const }));
+
+// Journal entries that link to this note
+const journalBacklinks = allJournal
+  .filter(j => (j.data.links ?? []).includes(entry.slug))
+  .map(j => ({ slug: j.slug, title: j.data.title, collection: 'journal' as const }));
+
+const backlinks = [...noteBacklinks, ...journalBacklinks];
+
+// Notes this note links to (forward links)
+const forwardLinks = entry.data.links
+  .map(slug => allNotes.find(n => n.slug === slug))
+  .filter((n): n is NonNullable<typeof n> => n !== undefined);
+
+// Rough reading time
+const wordCount = entry.body.split(/\s+/).length;
+const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+
+function fmt(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.description}>
+
+  <div class="page-header">
+    <h1 class="page-title">{entry.data.title}</h1>
+    <div class="page-meta">
+      <span>{fmt(entry.data.date)}</span>
+      <span>{readingTime} min read</span>
+      {forwardLinks.length > 0 && (
+        <span>{forwardLinks.length} outbound</span>
+      )}
+      {backlinks.length > 0 && (
+        <span>{backlinks.length} backlink{backlinks.length !== 1 ? 's' : ''}</span>
+      )}
+    </div>
+    {entry.data.tags.length > 0 && (
+      <div class="page-tags">
+        {entry.data.tags.map(tag => <TagPill tag={tag} />)}
+      </div>
+    )}
+  </div>
+
+  <div class="prose" data-pagefind-body>
+    <Content />
+  </div>
+
+  {forwardLinks.length > 0 && (
+    <div class="backlinks-section">
+      <p class="backlinks-title">→ linked notes ({forwardLinks.length})</p>
+      {forwardLinks.map(note => (
+        <a href={`/notes/${note.slug}`} class="backlink-item">
+          {note.data.title}
+          <span style="margin-left:auto;font-size:0.68rem;color:var(--text-subtle)">[note]</span>
+        </a>
+      ))}
+    </div>
+  )}
+
+  <BackLinks backlinks={backlinks} />
+
+</BaseLayout>

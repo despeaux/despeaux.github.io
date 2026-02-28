@@ -1,0 +1,105 @@
+---
+import { getCollection } from 'astro:content';
+import TagPill from './TagPill.astro';
+
+const currentPath = Astro.url.pathname;
+
+const allNotes   = await getCollection('notes');
+const allJournal = await getCollection('journal');
+
+const recentNotes = allNotes
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  .slice(0, 6);
+
+const tagMap = new Map<string, number>();
+[...allNotes, ...allJournal].forEach(entry => {
+  entry.data.tags.forEach(tag => {
+    tagMap.set(tag, (tagMap.get(tag) ?? 0) + 1);
+  });
+});
+
+const topTags = [...tagMap.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 10)
+  .map(([tag]) => tag);
+
+function isActive(href: string): boolean {
+  if (href === '/') return currentPath === '/';
+  return currentPath.startsWith(href);
+}
+
+const navLinks = [
+  { href: '/',        label: 'home',    icon: '~' },
+  { href: '/notes',   label: 'notes',   icon: 'n' },
+  { href: '/journal', label: 'journal', icon: 'j' },
+  { href: '/tags',    label: 'tags',    icon: 't' },
+  { href: '/search',  label: 'search',  icon: 's' },
+];
+---
+
+<aside class="sidebar" aria-label="Sidebar">
+
+  <div class="sidebar-section">
+    <p class="sidebar-section-title">navigate</p>
+    <ul class="sidebar-nav">
+      {navLinks.map(link => (
+        <li>
+          <a
+            href={link.href}
+            class={isActive(link.href) ? 'active' : ''}
+            aria-current={isActive(link.href) ? 'page' : undefined}
+          >
+            <span class="nav-icon">[{link.icon}]</span>
+            {link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <hr class="sidebar-divider" />
+
+  <div class="sidebar-section">
+    <p class="sidebar-section-title">recent notes</p>
+    <ul class="sidebar-nav">
+      {recentNotes.map(note => {
+        const label = note.data.title.toLowerCase();
+        const truncated = label.length > 24 ? label.slice(0, 24) + '…' : label;
+        return (
+          <li>
+            <a
+              href={`/notes/${note.slug}`}
+              class={currentPath === `/notes/${note.slug}` ? 'active' : ''}
+            >
+              {truncated}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+
+  {topTags.length > 0 && (
+    <>
+      <hr class="sidebar-divider" />
+      <div class="sidebar-section">
+        <p class="sidebar-section-title">tags</p>
+        <div class="sidebar-tags">
+          {topTags.map(tag => (
+            <TagPill tag={tag} size="sm" />
+          ))}
+        </div>
+      </div>
+    </>
+  )}
+
+</aside>
+
+<style>
+  .nav-icon {
+    color: var(--text-subtle);
+    font-size: 0.72rem;
+    margin-right: 0.2rem;
+    flex-shrink: 0;
+  }
+</style>

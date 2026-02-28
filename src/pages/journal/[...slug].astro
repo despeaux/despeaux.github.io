@@ -1,0 +1,113 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TagPill from '../../components/TagPill.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('journal');
+  return entries.map(entry => ({
+    params: { slug: entry.slug },
+    props:  { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await entry.render();
+
+const allJournal = await getCollection('journal');
+const sorted = allJournal.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const idx = sorted.findIndex(e => e.slug === entry.slug);
+const prev = sorted[idx + 1]; // older
+const next = sorted[idx - 1]; // newer
+
+function fmt(date: Date): string {
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric',
+  }).format(date);
+}
+---
+
+<BaseLayout title={entry.data.title}>
+
+  <div class="page-header">
+    <h1 class="page-title">{entry.data.title}</h1>
+    <div class="page-meta">
+      <span>{fmt(entry.data.date)}</span>
+      {entry.data.mood && (
+        <span class={`mood-indicator mood-${entry.data.mood}`}>{entry.data.mood}</span>
+      )}
+    </div>
+    {entry.data.tags.length > 0 && (
+      <div class="page-tags">
+        {entry.data.tags.map(tag => <TagPill tag={tag} />)}
+      </div>
+    )}
+  </div>
+
+  <div class="prose" data-pagefind-body>
+    <Content />
+  </div>
+
+  <div class="journal-nav">
+    {prev && (
+      <a href={`/journal/${prev.slug}`} class="journal-nav-link journal-nav-prev">
+        <span class="journal-nav-dir">← older</span>
+        <span class="journal-nav-title">{prev.data.title}</span>
+      </a>
+    )}
+    {next && (
+      <a href={`/journal/${next.slug}`} class="journal-nav-link journal-nav-next">
+        <span class="journal-nav-dir">newer →</span>
+        <span class="journal-nav-title">{next.data.title}</span>
+      </a>
+    )}
+  </div>
+
+</BaseLayout>
+
+<style>
+  .journal-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    max-width: var(--content-max);
+  }
+
+  .journal-nav-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    text-decoration: none;
+    font-size: 0.85rem;
+    max-width: 45%;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--border);
+    transition: all 0.15s ease;
+    color: var(--text-muted);
+  }
+
+  .journal-nav-link:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .journal-nav-next { text-align: right; margin-left: auto; }
+
+  .journal-nav-dir {
+    font-size: 0.68rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .journal-nav-title {
+    color: var(--text);
+    font-weight: 500;
+    font-size: 0.82rem;
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="search" description="Full-text search across all notes and journal entries.">
+
+  <div class="page-header">
+    <h1 class="page-title">search</h1>
+    <div class="page-meta">
+      <span>full-text search across all notes and journal entries</span>
+    </div>
+  </div>
+
+  <div id="search" style="max-width: var(--content-max)"></div>
+
+  <div id="search-note" class="search-note">
+    <p>search is powered by pagefind and requires a production build</p>
+    <p>run <code>npm run build</code> then <code>npm run preview</code> to test locally</p>
+    <p>on the live site at despeaux.github.io, search works out of the box</p>
+  </div>
+
+</BaseLayout>
+
+<link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+<script src="/pagefind/pagefind-ui.js" is:inline></script>
+<script is:inline>
+  window.addEventListener('DOMContentLoaded', () => {
+    if (typeof PagefindUI !== 'undefined') {
+      new PagefindUI({
+        element: '#search',
+        showSubResults: true,
+        showImages: false,
+        excerptLength: 15,
+        resetStyles: false,
+      });
+      const note = document.getElementById('search-note');
+      if (note) note.style.display = 'none';
+    }
+  });
+</script>

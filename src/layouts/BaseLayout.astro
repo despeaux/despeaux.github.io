@@ -1,0 +1,76 @@
+---
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'A personal second brain — notes, journal, ideas.',
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+
+const navLinks = [
+  { href: '/',        label: 'home'    },
+  { href: '/notes',   label: 'notes'   },
+  { href: '/journal', label: 'journal' },
+  { href: '/tags',    label: 'tags'    },
+  { href: '/search',  label: 'search'  },
+];
+
+function isActive(href: string): boolean {
+  if (href === '/') return currentPath === '/';
+  return currentPath.startsWith(href);
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title} — second brain</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div class="app-layout">
+
+      <header class="site-header">
+        <a class="brand" href="/">~/second-brain</a>
+        <nav aria-label="Primary">
+          <ul class="header-nav">
+            {navLinks.map(link => (
+              <li>
+                <a
+                  href={link.href}
+                  class={isActive(link.href) ? 'active' : ''}
+                  aria-current={isActive(link.href) ? 'page' : undefined}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+
+      <div class="content-area">
+        <Sidebar />
+        <main class="main-content">
+          <slot />
+        </main>
+      </div>
+
+      <footer class="site-footer">
+        <span>despeaux.github.io</span>
+        <span>built with <a href="https://astro.build" target="_blank" rel="noopener">astro</a></span>
+      </footer>
+
+    </div>
+  </body>
+</html>

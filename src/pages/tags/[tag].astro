@@ -1,0 +1,89 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TagPill from '../../components/TagPill.astro';
+
+export async function getStaticPaths() {
+  const allNotes   = await getCollection('notes');
+  const allJournal = await getCollection('journal');
+
+  const tagSet = new Set<string>();
+  [...allNotes, ...allJournal].forEach(entry => {
+    entry.data.tags.forEach(tag => tagSet.add(tag));
+  });
+
+  return [...tagSet].map(tag => ({
+    params: { tag },
+    props: {
+      tag,
+      notes:   allNotes.filter(n => n.data.tags.includes(tag))
+                       .sort((a, b) => b.data.date.getTime() - a.data.date.getTime()),
+      journal: allJournal.filter(j => j.data.tags.includes(tag))
+                         .sort((a, b) => b.data.date.getTime() - a.data.date.getTime()),
+    },
+  }));
+}
+
+const { tag, notes, journal } = Astro.props;
+const totalCount = notes.length + journal.length;
+
+function fmt(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
+---
+
+<BaseLayout title={`#${tag}`}>
+
+  <div class="page-header">
+    <h1 class="page-title">#{tag}</h1>
+    <div class="page-meta">
+      <span>{totalCount} entr{totalCount !== 1 ? 'ies' : 'y'}</span>
+      {notes.length > 0 && <span>{notes.length} note{notes.length !== 1 ? 's' : ''}</span>}
+      {journal.length > 0 && <span>{journal.length} journal</span>}
+    </div>
+  </div>
+
+  {notes.length > 0 && (
+    <>
+      <div class="section-header">
+        <h2 class="section-title">notes</h2>
+      </div>
+      {notes.map(note => (
+        <a href={`/notes/${note.slug}`} class="note-card">
+          <div class="note-card-title">{note.data.title}</div>
+          <div class="note-card-meta">
+            <span>{fmt(note.data.date)}</span>
+          </div>
+          {note.data.description && (
+            <div class="note-card-desc">{note.data.description}</div>
+          )}
+          {note.data.tags.filter(t => t !== tag).length > 0 && (
+            <div class="page-tags" style="margin-top:0.4rem">
+              {note.data.tags.filter(t => t !== tag).map(t => <TagPill tag={t} size="sm" />)}
+            </div>
+          )}
+        </a>
+      ))}
+    </>
+  )}
+
+  {journal.length > 0 && (
+    <>
+      <div class="section-header" style="margin-top:1.5rem">
+        <h2 class="section-title">journal</h2>
+      </div>
+      {journal.map(entry => (
+        <a href={`/journal/${entry.slug}`} class="note-card">
+          <div class="note-card-title">{entry.data.title}</div>
+          <div class="note-card-meta">
+            <span>{fmt(entry.data.date)}</span>
+            {entry.data.mood && (
+              <span class={`mood-indicator mood-${entry.data.mood}`}>{entry.data.mood}</span>
+            )}
+          </div>
+        </a>
+      ))}
+    </>
+  )}
+
+</BaseLayout>

@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import TagPill from '../../components/TagPill.astro';
+
+const allJournal = await getCollection('journal');
+const entries = allJournal.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+function fmt(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
+
+// Group entries by YYYY-MM
+const grouped = new Map<string, typeof entries>();
+entries.forEach(entry => {
+  const month = entry.data.date.toISOString().slice(0, 7);
+  if (!grouped.has(month)) grouped.set(month, []);
+  grouped.get(month)!.push(entry);
+});
+
+function fmtMonth(ym: string): string {
+  const [y, m] = ym.split('-');
+  return new Date(Number(y), Number(m) - 1).toLocaleString('en-US', {
+    month: 'long', year: 'numeric',
+  });
+}
+---
+
+<BaseLayout title="journal">
+
+  <div class="page-header">
+    <h1 class="page-title">journal</h1>
+    <div class="page-meta">
+      <span>{entries.length} entr{entries.length !== 1 ? 'ies' : 'y'}</span>
+    </div>
+  </div>
+
+  {entries.length === 0 ? (
+    <div class="empty-state">
+      <p>No journal entries yet. Create one in src/content/journal/</p>
+    </div>
+  ) : (
+    [...grouped.entries()].map(([month, monthEntries]) => (
+      <div class="month-group">
+        <p class="month-label">{fmtMonth(month)}</p>
+        {monthEntries.map(entry => (
+          <a href={`/journal/${entry.slug}`} class="note-card">
+            <div class="note-card-title">{entry.data.title}</div>
+            <div class="note-card-meta">
+              <span>{fmt(entry.data.date)}</span>
+              {entry.data.mood && (
+                <span class={`mood-indicator mood-${entry.data.mood}`}>{entry.data.mood}</span>
+              )}
+            </div>
+            {entry.data.tags.length > 0 && (
+              <div class="page-tags" style="margin-top:0.4rem">
+                {entry.data.tags.map(tag => <TagPill tag={tag} size="sm" />)}
+              </div>
+            )}
+          </a>
+        ))}
+      </div>
+    ))
+  )}
+
+</BaseLayout>
+
+<style>
+  .month-group {
+    margin-bottom: 1.75rem;
+  }
+
+  .month-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-subtle);
+    margin-bottom: 0.6rem;
+    font-weight: 500;
+  }
+
+  .month-label::before { content: '── '; }
+  .month-label::after  { content: ' ─────────────────────────'; }
+</style>

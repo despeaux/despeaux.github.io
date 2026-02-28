@@ -1,0 +1,33 @@
+---
+interface BackLink {
+  slug: string;
+  title: string;
+  collection: 'notes' | 'journal';
+}
+
+interface Props {
+  backlinks: BackLink[];
+}
+
+const { backlinks } = Astro.props;
+---
+
+{backlinks.length > 0 && (
+  <div class="backlinks-section">
+    <p class="backlinks-title">← backlinks ({backlinks.length})</p>
+    {backlinks.map(link => (
+      <a href={`/${link.collection}/${link.slug}`} class="backlink-item">
+        {link.title}
+        <span class="backlink-collection">[{link.collection}]</span>
+      </a>
+    ))}
+  </div>
+)}
+
+<style>
+  .backlink-collection {
+    font-size: 0.68rem;
+    color: var(--text-subtle);
+    margin-left: auto;
+  }
+</style>

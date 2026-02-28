@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allNotes   = await getCollection('notes');
+const allJournal = await getCollection('journal');
+
+const tagMap = new Map<string, number>();
+[...allNotes, ...allJournal].forEach(entry => {
+  entry.data.tags.forEach(tag => {
+    tagMap.set(tag, (tagMap.get(tag) ?? 0) + 1);
+  });
+});
+
+const tags = [...tagMap.entries()].sort((a, b) => b[1] - a[1]);
+const total = allNotes.length + allJournal.length;
+---
+
+<BaseLayout title="tags">
+
+  <div class="page-header">
+    <h1 class="page-title">tags</h1>
+    <div class="page-meta">
+      <span>{tags.length} tag{tags.length !== 1 ? 's' : ''}</span>
+      <span>{total} entries</span>
+    </div>
+  </div>
+
+  {tags.length === 0 ? (
+    <div class="empty-state">
+      <p>No tags yet. Add tags to your notes and journal entries.</p>
+    </div>
+  ) : (
+    <div class="tags-grid">
+      {tags.map(([tag, count]) => (
+        <a href={`/tags/${tag}`} class="tag-card">
+          <span class="tag-card-name">#{tag}</span>
+          <span class="tag-card-count">{count}</span>
+        </a>
+      ))}
+    </div>
+  )}
+
+</BaseLayout>
+
+<style>
+  .tags-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.5rem;
+    max-width: var(--content-max);
+  }
+
+  .tag-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 0.7rem 0.9rem;
+    color: var(--text);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .tag-card:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    text-decoration: none;
+    color: var(--accent);
+  }
+
+  .tag-card-name {
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .tag-card-count {
+    font-size: 0.72rem;
+    color: var(--text-subtle);
+    background: var(--bg);
+    padding: 0.08em 0.4em;
+    border: 1px solid var(--border);
+    min-width: 1.5rem;
+    text-align: center;
+  }
+
+  .tag-card:hover .tag-card-count {
+    border-color: rgba(63, 185, 80, 0.3);
+    color: var(--text-muted);
+  }
+</style>

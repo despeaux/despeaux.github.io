@@ -1,0 +1,15 @@
+---
+interface Props {
+  tag: string;
+  size?: 'sm' | 'md';
+}
+
+const { tag, size = 'md' } = Astro.props;
+---
+
+<a
+  href={`/tags/${tag}`}
+  class:list={['tag-pill', size === 'sm' && 'tag-pill-sm']}
+>
+  {tag}
+</a>
