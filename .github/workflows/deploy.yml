@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [claude/second-brain-system-jI4yl]
   workflow_dispatch:
 
 permissions:
